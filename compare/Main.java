@@ -1,5 +1,11 @@
+
 import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.*;
+import java.util.stream.Collectors;
 
 public class Main implements Comparator<String> {
 
@@ -50,6 +56,8 @@ public class Main implements Comparator<String> {
     // sort(fileName);
 
     // fillProperties("core_zh.properties", "dest/core.properties", "src/core_zh0.properties");
+
+    // resortProperties("src/core.properties", "src/core_zh.properties", "core_zh.properties");
   }
 
   public static void copy(String fileName) throws Exception {
@@ -221,4 +229,36 @@ public class Main implements Comparator<String> {
     }
     return prop;
   }
+
+  static void resortProperties(String enSrc, String zhSrc, String target) throws IOException {
+    Map<String, String> map = Files.lines(Paths.get(zhSrc), StandardCharsets.UTF_8)
+      .collect(Collectors.toMap(o -> {
+          if (o.isEmpty() || o.split("=").length < 2) {
+            return "";
+          }
+          return o.split("=")[0];
+        },
+        o -> {
+          if (o.isEmpty() || o.split("=").length < 2) {
+            return "";
+          }
+          return o.split("=")[1];
+        },
+        (existingValue, newValue) -> existingValue));
+    // System.out.println(map);
+    StringBuilder buff = new StringBuilder();
+    Files.lines(Paths.get(enSrc)).forEach(o -> {
+      String key = o.split("=")[0];
+      String value = map.get(key);
+      if (value == null) {
+        return;
+      }
+      buff.append(key)
+        .append("=")
+        .append(map.get(key))
+        .append("\n");
+    });
+    Files.write(Paths.get(target), buff.toString().getBytes(StandardCharsets.UTF_8));
+  }
+
 }
